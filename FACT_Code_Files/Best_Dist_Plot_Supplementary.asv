@@ -1,0 +1,95 @@
+clc; clear all; close all;
+
+%% === Location info ===
+locations = {'Paradip','Visakhapatnam','Chennai','Cochin','Mangalore','Mumbai','Okha'};
+lat = [20.3, 17.7, 13.0, 9.9, 12.9, 19.0, 22.5];
+lon = [86.7, 83.3, 80.3, 76.3, 74.8, 72.8, 69.1];
+
+%% === Best-fit distributions from your summary ===
+P_best  = {'GEV','GEV','GEV','GEV','GEV','GEV','GEV'};
+Q_best  = {'LogN','LogN','LogN','LogN','GEV','LogN','GEV'};
+SL_best = {'GEV','GEV','GEV','GEV','GEV','GEV','LogN'};
+
+vars = {P_best, Q_best, SL_best};
+titles = {'(a) P', ...
+          '(b) Q', ...
+          '(c) SL'};
+
+%% === Distribution categories & YOUR requested colors ===
+distList = {'GP','GEV','Gamma','LogN'};
+distColors = [0 0 1;     % GP      → Blue
+              1 0 0;     % GEV     → Red
+              1 0.5 0;   % Gamma   → Orange (kept if appears in future)
+              0 0.4 0];  % LogN    → Dark Green
+
+%% === Figure Setup ===
+figure('Units','centimeters','Position',[3 2 26 9]);
+tiledlayout(1,3,'TileSpacing','compact','Padding','compact');
+
+% Load shapefile assets once
+land = shaperead('landareas','UseGeoCoords',true);
+load coastlines
+
+for k = 1:3
+    nexttile; hold on;
+
+    % Convert dist names → category index
+    idx = zeros(length(vars{k}),1);
+    for i = 1:length(vars{k})
+        idx(i) = find(strcmp(distList, vars{k}{i}));
+    end
+
+    %% === World map axes ===
+    ax = worldmap([6 27],[67 91]);
+    setm(ax,'Frame','on','Grid','off');
+
+    % === Ocean background ===
+    setm(ax,'FFaceColor',[0.595, 0.765, 0.85]);
+
+    % === Land polygons & Sri Lanka masking ===
+    for i = 1:length(land)
+        latRange = [min(land(i).Lat) max(land(i).Lat)];
+        lonRange = [min(land(i).Lon) max(land(i).Lon)];
+
+        if latRange(1) > 5 && latRange(2) < 10.5 && lonRange(1) > 79 && lonRange(2) < 82.5
+            geoshow(ax, land(i), 'FaceColor',[0.95 0.95 0.95]); % Sri Lanka
+        else
+            geoshow(ax, land(i), 'FaceColor',[1.0, 0.89, 0.65]); % India land
+        end
+    end
+
+    geoshow(ax, coastlat, coastlon,'Color','k','LineWidth',1.2);
+
+    % === Scatter points ===
+    scatterm(lat, lon, 115, distColors(idx,:), 'filled', ...
+        'MarkerEdgeColor','k','LineWidth',1.2);
+
+    % === Label each location with number ===
+    for i = 1:length(lat)
+        textm(lat(i)-1.6, lon(i)-0.25, num2str(i), 'FontSize',11,'FontWeight','bold');
+    end
+
+    title(titles{k}, 'FontWeight','bold','FontSize',12);
+end
+
+%% === Unified Legend ===
+lg = legend(distList,'Orientation','horizontal','Location','southoutside');
+lg.FontSize = 11;
+
+folderPath = 'E:\Compound_Flooding\Data\Code_Files_New\';  % Replace with your desired folder path
+
+% Create the folder if it doesn't exist
+if ~exist(folderPath, 'dir')
+    mkdir(folderPath);
+end
+
+
+print(fullfile(folderPath, 'Best_Fitted_Dist_Plot_Supplementary'), '-dpng', '-r600');
+print(fullfile(folderPath, 'Best_Fitted_Dist_Plot_Supplementary'), '-dtiff', '-r600');
+savefig(fullfile(folderPath, 'Best_Fitted_Dist_Plot_Supplementary'));
+hgexport(gcf, fullfile(folderPath, 'Best_Fitted_Dist_Plot_Supplementary.eps'));
+print(gcf, fullfile(folderPath, 'Best_Fitted_Dist_Plot_Supplementary'), '-dmeta');
+
+
+
+
