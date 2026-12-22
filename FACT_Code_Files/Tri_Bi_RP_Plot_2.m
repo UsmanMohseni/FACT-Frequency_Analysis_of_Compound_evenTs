@@ -1,0 +1,83 @@
+clc;
+clear all;
+
+%% === Setup ===
+folder = "E:\Compound_Flooding\Data\Code_Files_New";  
+
+files = { ...
+    "Paradip_JRP.xlsx", ...
+    "Visakhapatnam_JRP.xlsx", ...
+    "Chennai_JRP.xlsx", ...
+    "Coachin_JRP.xlsx", ...
+    "Mangalore_JRP.xlsx", ...
+    "Mumbai_JRP.xlsx", ...
+    "Okha_JRP.xlsx"};
+
+locations = {'Paradip','Visakhapatnam','Chennai','Coachin','Mangalore','Mumbai','Okha'};
+lat = [20.3, 17.7, 13.0, 9.9, 12.9, 19.0, 22.5];
+lon = [86.7, 83.3, 80.3, 76.3, 74.8, 72.8, 69.1];
+
+rowIdx   = 5;              
+
+%% === Column mapping for 2x4 tiles ===
+colTiles = [15 17 19 23;
+            14 16 18 22];
+
+%% === Collect all values for global color scale ===
+allVals = [];
+for r = 1:2
+    for c = 1:4
+        colIdx = colTiles(r,c);
+        tmp = zeros(1,numel(files));
+        for i = 1:numel(files)
+            fname = fullfile(folder, files{i});
+            T = readtable(fname);
+            tmp(i) = table2array(T(rowIdx,colIdx));
+        end
+        allVals = [allVals tmp];
+    end
+end
+vmin = min(allVals);
+vmax = max(allVals);
+
+%% === Plot 2x4 layout ===
+figure('Name','Joint Return Period Tiles (Part 2)','NumberTitle','off');
+t1 = tiledlayout(2,4,'TileSpacing','Compact','Padding','Compact');
+
+for r = 1:2
+    for c = 1:4
+        nexttile; hold on;
+        
+        colIdx = colTiles(r,c);
+        
+        % Extract values for this column from all sites
+        vals = zeros(1, numel(files));
+        for i = 1:numel(files)
+            fname = fullfile(folder, files{i});
+            T = readtable(fname);
+            vals(i) = table2array(T(rowIdx, colIdx));
+        end
+        
+        % Plot sites on worldmap axes
+        ax = worldmap([6 32],[67 91]);
+        setm(ax,'Frame','on','Grid','off','MeridianLabel','on','ParallelLabel','on');
+        load coastlines
+        geoshow(ax, coastlat, coastlon,'Color','k','LineWidth',1.5);
+        
+        % Scatter plot of values
+        scatterm(lat, lon, 80, vals, 'o', 'filled', 'MarkerEdgeColor','k');
+        
+        % Title
+        title(sprintf('Col %d', colIdx));
+        
+        % Color scale
+        colormap(parula);
+        caxis([vmin vmax]);
+    end
+end
+
+
+cb = colorbar;
+cb.Location = 'southoutside';
+cb.Label.String = 'Joint Return Period';
+cb.FontSize = 10;
